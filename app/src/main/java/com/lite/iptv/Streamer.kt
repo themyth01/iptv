@@ -70,9 +70,13 @@ class Streamer(ctx: Context) {
             .build()
     }
 
+    private var alts: List<String> = listOf("")
+    private var altIdx = 0
+
     fun play(raw: String, start: Long = C.TIME_UNSET, subUrl: String? = null) {
         cancel()
-        cur = raw; startMs = start; sub = subUrl; attempt = 0; asHls = false
+        alts = raw.split("@@"); altIdx = 0
+        cur = alts[0]; startMs = start; sub = subUrl; attempt = 0; asHls = false
         load()
     }
 
@@ -104,6 +108,11 @@ class Streamer(ctx: Context) {
     /** Returns true when it has already scheduled a silent retry; false means give up (show the error). */
     fun onError(e: PlaybackException): Boolean {
         if (e.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) { p.seekToDefaultPosition(); p.prepare(); return true }
+        if (attempt >= 2 && altIdx < alts.lastIndex) {        // this link keeps failing: switch to the next backup link
+            altIdx++; cur = alts[altIdx]; attempt = 0; asHls = false
+            val r = Runnable { load() }; retryRun = r; h.postDelayed(r, 300)
+            return true
+        }
         if (cur.isEmpty() || attempt >= 5) return false
         val parsing = e.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED ||
             e.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED

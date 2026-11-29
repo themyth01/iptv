@@ -52,7 +52,8 @@ fun xtreamCreds(raw: String): Pair<String, String>? {
 fun withHeaders(url: String, h: Map<String, String>): String =
     if (h.isEmpty() || url.contains("|")) url else url + "|" + h.entries.joinToString("&") { it.key + "=" + java.net.URLEncoder.encode(it.value, "UTF-8") }
 
-fun splitHeaders(u: String): Pair<String, Map<String, String>> {
+fun splitHeaders(raw: String): Pair<String, Map<String, String>> {
+    val u = raw.substringBefore("@@")      // "a@@b" = main link, then backups (Streamer tries them in order)
     val i = u.indexOf('|')
     if (i < 0) return u to emptyMap()
     val m = LinkedHashMap<String, String>()
