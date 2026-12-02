@@ -195,8 +195,17 @@ class LiveActivity : BrowseBase<Channel>() {
         s.play(c.url)
     }
 
+    /** Hands the channel to the VLC app (if installed); the preview player is paused meanwhile. */
+    private fun openVlc(c: Channel): Boolean = try {
+        st?.p?.pause()
+        startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(android.net.Uri.parse(splitHeaders(c.url).first), "video/*")
+            .setPackage("org.videolan.vlc").putExtra("title", c.name))
+        true
+    } catch (e: Exception) { toast(R.string.vlc_missing); st?.p?.play(); false }
+
     override fun open(list: List<Channel>, index: Int) {
         val c = list[index]
+        if (prevCh?.url == c.url && st != null && Store.vlc && openVlc(c)) return
         if (prevCh?.url == c.url && st != null) enterFs(list, index)
         else startPreview(c)
     }

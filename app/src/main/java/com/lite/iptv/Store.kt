@@ -26,6 +26,10 @@ object Store {
     var lang: String
         get() = sp.getString("lang", "ar") ?: "ar"
         set(v) = sp.edit().putString("lang", v).apply()
+    var vlc: Boolean
+        get() = sp.getBoolean("use_vlc", false)
+        set(v) = sp.edit().putBoolean("use_vlc", v).apply()
+
     var liveTs: Boolean
         get() = sp.getBoolean("live_ts", false)
         set(v) = sp.edit().putBoolean("live_ts", v).apply()

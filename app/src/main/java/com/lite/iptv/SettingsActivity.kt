@@ -44,6 +44,7 @@ class SettingsActivity : AppCompatActivity() {
             Row(R.string.live_format, { if (Store.liveTs) "TS" else "HLS (m3u8)" }) {
                 Store.liveTs = !Store.liveTs; Repo.invalidateMemory()
             },
+            Row(R.string.player_choice, { if (Store.vlc) "VLC" else "ExoPlayer" }) { Store.vlc = !Store.vlc },
             Row(R.string.buffer, {
                 getString(when (Store.buffer) { 0 -> R.string.buf_low; 2 -> R.string.buf_high; else -> R.string.buf_normal })
             }) { Store.buffer = (Store.buffer + 1) % 3 },

@@ -30,10 +30,13 @@ object Repo {
 
     fun invalidateMemory() { live = null; movies = null; series = null; m3uEps = emptyMap() }
 
+    /** Reload: keeps the old downloads (so nothing disappears while waiting) and marks them stale; fresh copies replace them when ready. */
     fun reset(c: Context) {
         invalidateMemory()
-        dir(c).listFiles()?.forEach { it.delete() }
+        dir(c).listFiles()?.forEach { if (it.name.endsWith("_m3u")) it.delete() else it.setLastModified(0) }
     }
+
+    private val staleOk = ThreadLocal<Boolean>()
 
     private fun prov(): Playlist {
         val p = Store.active() ?: throw IllegalStateException("No playlist")
@@ -51,7 +54,7 @@ object Repo {
             if (!f.exists()) c.assets.open(url.removePrefix("asset:")).use { i -> f.outputStream().use { o -> i.copyTo(o) } }
             return f
         }
-        if (!f.exists() || System.currentTimeMillis() - f.lastModified() > TTL) {
+        if (!f.exists() || (System.currentTimeMillis() - f.lastModified() > TTL && staleOk.get() != true)) {
             try { Net.download(url, f) } catch (e: Exception) { if (!f.exists()) throw e }
         }
         return f
@@ -94,6 +97,8 @@ object Repo {
     private fun cached(c: Context, p: Playlist, key: String): Boolean =
         File(dir(c), "${p.id}_$key").let { it.exists() && System.currentTimeMillis() - it.lastModified() < TTL }
 
+    private fun has(c: Context, p: Playlist, key: String) = File(dir(c), "${p.id}_$key").exists()
+
     private val busy = HashSet<String>()
 
     /** Downloads a big server list in the background so the screen never waits for it; tells the user when it is ready. */
@@ -127,7 +132,10 @@ object Repo {
                     val sl = live; val sm = movies; val ss = series; val se = m3uEps
                     loadM3u(c, o); val r = live ?: emptyList()
                     live = sl; movies = sm; series = ss; m3uEps = se; r
-                } else if (cached(c, o, "live")) xLive(c, o) else { prefetch(c, o, "live"); emptyList() }
+                } else if (has(c, o, "live")) {
+                    if (!cached(c, o, "live")) prefetch(c, o, "live")     // refresh quietly, show the old copy meanwhile
+                    staleOk.set(true); try { xLive(c, o) } finally { staleOk.set(false) }
+                } else { prefetch(c, o, "live"); emptyList() }
                 for (ch in list) { val k = likeKey(ch.name); if (k.length >= 3 && seen.add(k)) out.add(ch.copy(id = o.id + ":" + ch.id)) }
             } catch (e: Exception) { }
         }

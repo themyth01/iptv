@@ -94,4 +94,6 @@
     <string name="checking">Checking…</string>
     <string name="check_done">Done: %1$d dead channels hidden out of %2$d. Restore them from Settings.</string>
     <string name="server_ready">Server "%1$s" is ready - reopen the screen</string>
+    <string name="player_choice">Player (full screen)</string>
+    <string name="vlc_missing">VLC is not installed on this device</string>
 </resources>

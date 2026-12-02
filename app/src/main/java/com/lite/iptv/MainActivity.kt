@@ -19,6 +19,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(b)
         setContentView(R.layout.activity_main)
         tvPlaylist = findViewById(R.id.tvPlaylist)
+        if (Store.active() != null) lifecycleScope.launch { try { Repo.live(applicationContext) } catch (e: Exception) { } }   // warm up so Live opens instantly
         val tiles: List<View> = listOf(R.id.tileLive,
             R.id.btnSettings, R.id.btnReload, R.id.btnExit).map { findViewById<View>(it) }
 
